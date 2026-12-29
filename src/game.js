@@ -174,8 +174,8 @@ function layMap() {
   const at = i => { const r = i / c | 0, k = i % c; return [(r % 2 ? c - 1 - k : k) * w / c + w / c / 2, r * h + 12 + (k % 2) * 18]; };
   m.style.height = rows * h + 30 + 'px';
   const pts = range(12).map(at).map(([x, y]) => [x, y + 74]), cur = Math.min(READY - 1, me.pos >> 2);
-  const wave = range(rows * 3).map(i => `<path d="M${(i * 137 + 40) % w} ${i * 66 + 30}q9-9 18 0t18 0" fill="none" stroke="#d9f6f3" stroke-width="4" stroke-linecap="round"/>`).join('');
-  m.innerHTML = `<svg aria-hidden="true">${wave}<polyline points="${pts.join(' ')}" fill="none" stroke="#fffdf6" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 17"/></svg>` + UNITS.map((U, i) => { const [x, y] = at(i), open = U.ready && i * 4 <= me.pos, n = Math.max(0, Math.min(4, me.pos - i * 4));
+  const wave = range(rows * 3).map(i => `<path d="M${(i * 137 + 40) % w} ${i * 66 + 30}q9-9 18 0t18 0" fill="none" stroke="#FFB800" stroke-width="4" stroke-linecap="round"/>`).join('');
+  m.innerHTML = `<svg aria-hidden="true">${wave}<polyline points="${pts.join(' ')}" fill="none" stroke="#FF6F00" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 17"/></svg>` + UNITS.map((U, i) => { const [x, y] = at(i), open = U.ready && i * 4 <= me.pos, n = Math.max(0, Math.min(4, me.pos - i * 4));
     return `<button class="isle ${open ? '' : 'lock'}" style="left:${x}px;top:${y}px" data-a="isle" data-v="${i}">${isle(i)}${i === cur && open && me !== teacher ? boat() : ''}<span class="hd">${i + 1}단원</span><span>${open ? (n === 4 ? '통과' : `${n} / 4단계`) : U.ready ? '잠김' : '준비 중'}</span></button>`; }).join('');
 }
 let mw = 0; addEventListener('resize', () => { if (view.s === 'map' && innerWidth !== mw) { mw = innerWidth; layMap(); } });
