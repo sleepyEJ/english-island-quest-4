@@ -147,3 +147,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isle.soon svg.i{opacity:.6}
 .res .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:460px;margin:0 auto}
 .parts{font-size:26px;font-weight:700;letter-spacing:1px}
+/* 가장 좁은 휴대폰에서도 긴 낱말이 끊기거나 두 줄이 되지 않게 합니다. */
+@media(max-width:600px){.uhead{grid-template-columns:minmax(0,1fr) 90px;gap:10px}.uhead h1{font-size:clamp(23px,7.4vw,32px)}.cells{flex-wrap:nowrap}.cells span,.cells button{flex:0 1 32px;font-size:clamp(19px,6vw,23px)}}
