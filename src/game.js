@@ -4,7 +4,7 @@ const COUNT = 10;               // 단계별 문항 수
 const PASS = [70, 60, 50];      // 1차, 2차, 3차 이후 통과 기준(%)
 const STAGE = [
   {n:'단어 맞히기', d:'낱말에 맞는 뜻이나 영어를 골라요.', ask:'알맞은 답을 고르세요.'},
-  {n:'단어 스크램블', d:'섞인 알파벳으로 낱말을 만들어요.', ask:'알파벳을 순서대로 눌러 낱말을 만드세요.'},
+  {n:'단어 스크램블', d:'섞인 알파벳으로 낱말을 만들어요.', ask:'알파벳을 누르거나 키보드로 쳐서 낱말을 만드세요.'},
   {n:'문장의 뜻 맞히기', d:'영어 문장의 뜻을 골라요.', ask:'문장의 뜻을 고르세요.'},
   {n:'문장 스크램블', d:'섞인 낱말로 문장을 만들어요.', ask:'낱말을 순서대로 눌러 문장을 만드세요.'}];
 const NAME = 8;                 // 닉네임 길이(바이트): 영문·숫자 1, 한글 2
@@ -85,6 +85,7 @@ function draw() {
   const key = view.s + (view.m ?? '') + (view.u ?? '') + (me?.run?.i ?? '') + (me?.rv ? me.rv.i + me.rv.step : '');
   app.innerHTML = SCREEN[view.s]();
   if (view.s === 'map') layMap();
+  syncPad();
   if (key !== lastS) { scrollTo(0, 0); lastS = key; }
   const f = app.querySelector('[data-focus]'); if (f) f.focus({preventScroll:true});
   /* 작은 화면에서 해설과 ‘다음’ 단추가 가려지지 않게 합니다. */
@@ -126,7 +127,7 @@ quiz: () => { const r = me.run, g = r.g, s = g % 4, q = r.qs[r.i], P = pool(g), 
   else { const W = parts(g, it), abc = s === 1, tile = (w, i) => `<button class="tile ${abc ? 'letter' : ''}" data-a="unpick" data-v="${i}" ${r.done ? 'disabled' : ''}>${T(W[w])}</button>`;
     const line = abc ? `<div class="cells" aria-label="내가 만든 낱말">${W.map((_, i) => i < q.picks.length ? `<button data-a="unpick" data-v="${i}" ${r.done ? 'disabled' : ''}>${W[q.picks[i]]}</button>` : '<span></span>').join('')}</div>`
       : `<div class="line" aria-label="내가 만든 문장">${q.picks.map(tile).join('') || '아래 낱말을 순서대로 누르세요.'}</div>`;
-    body = `<p class="ask">${T(it.ko)}</p>${line}<div class="tiles">${q.order.map(w => `<button class="tile ${abc ? 'letter' : ''} ${q.picks.includes(w) ? 'used' : ''}" data-a="tile" data-v="${w}">${T(W[w])}</button>`).join('')}</div>${r.done ? '' : `<p style="margin-top:12px">잘못 눌렀으면 위에 놓은 ${abc ? '알파벳' : '낱말'}을 다시 누르세요.</p><div class="row end act"><button class="go" data-a="check" ${q.picks.length < W.length ? 'disabled' : ''}>확인</button></div>`}`; }
+    body = `<p class="ask">${T(it.ko)}</p>${line}<div class="tiles">${q.order.map(w => `<button class="tile ${abc ? 'letter' : ''} ${q.picks.includes(w) ? 'used' : ''}" data-a="tile" data-v="${w}">${T(W[w])}</button>`).join('')}</div>${r.done ? '' : `<p style="margin-top:12px">${abc ? '고치려면 위에 놓은 알파벳이나 키보드의 지우기 키를 누르세요.' : '잘못 눌렀으면 위에 놓은 낱말을 다시 누르세요.'}</p><div class="row end act">${abc ? padBtn() : ''}<button class="go" data-a="check" ${q.picks.length < W.length ? 'disabled' : ''}>확인</button></div>`}`; }
   const fb = r.done ? `<div class="fb ${last ? '' : 'no'}" role="status"><h3>${last ? '맞았어요!' : '아쉬워요. 정답을 확인하세요.'}</h3><div class="row" style="flex-wrap:nowrap"><div style="flex:1"><p class="en">${T(it.en)}</p><p>${T(it.ko)}</p></div>${ear(it.en)}</div></div><div class="row end act"><button class="go" data-a="next" data-focus>${r.i + 1 < COUNT ? '다음 문제' : '결과 보기'}</button></div>` : '';
   return `<main class="wrap"><div class="row" style="justify-content:space-between">${back('unit', '그만하기')}<span class="hd" style="font-size:20px">${(g >> 2) + 1}단원 · ${STAGE[s].n}</span></div>
 <div class="bar" aria-hidden="true">${range(COUNT).map(i => `<i class="${i < r.res.length ? (r.res[i] ? 'o' : 'x') : ''}" style="left:${x(i + 1)}%"></i>`).join('')}<div style="position:absolute;bottom:22px;left:${x(r.res.length)}%;margin-left:-31px;width:62px">${boat().replace('class="boat"', 'width="62" height="58"')}</div></div>
@@ -155,7 +156,7 @@ review: () => { const v = rvw(), g = v.g, s = g % 4, it = pool(g)[v.items[v.i]],
     if (s === 0) h = `<p>빨간 낱말의 뜻을 고르세요.</p><p class="ask">${markIn(it.ex, it.en)}</p>${v.hint ? `<div class="hint"><h3>힌트</h3><p>${it.exko}</p></div>` : ''}`;
     if (s === 2) h = `<p>빨간 부분의 뜻을 고르세요.</p><p class="ask">${it.ch.map(c => c.key ? `<span class="key">${T(c.en)}</span>` : T(c.en)).join(' ')}</p><div class="hint"><h3>힌트</h3><p>${T(tip)}</p>${v.hint ? `<p>나머지는 ${it.ch.filter(c => !c.key).map(c => `<b>${T(c.en)}</b> ${T(c.ko)}`).join(', ')}</p>` : ''}</div>`;
     if (s === 0 || s === 2) h += `<div class="opts">${v.opts.map((o, i) => `<button class="opt ${v.wrong.includes(o) ? 'bad' : ''}" data-a="mean" data-v="${esc(o)}" ${v.wrong.includes(o) ? 'disabled' : ''}><b>${i + 1}</b>${T(o)}</button>`).join('')}</div>${v.hint ? '' : '<div class="row end act"><button class="sub" data-a="hint">힌트 보기</button></div>'}`;
-    if (s === 1) h = `<p>첫 글자는 놓아 두었어요. 다음 글자부터 누르세요.</p><p class="ask">${it.ko}</p><div class="cells">${[...it.en].map((c, i) => i < v.n ? `<span class="${i ? '' : 'fix'}">${c}</span>` : '<span></span>').join('')}</div><div class="tiles">${v.order.map(i => `<button class="tile letter ${v.used.includes(i) ? 'used' : ''}" data-a="letter" data-v="${i}">${it.en[i]}</button>`).join('')}</div>${v.hint ? `<div class="hint"><h3>힌트</h3><p>다음 글자: <b>${it.en[v.n]}</b></p></div>` : '<div class="row end act"><button class="sub" data-a="hint">다음 글자 힌트 보기</button></div>'}`;
+    if (s === 1) h = `<p>첫 글자는 놓아 두었어요. 다음 글자부터 누르거나 키보드로 치세요.</p><p class="ask">${it.ko}</p><div class="cells">${[...it.en].map((c, i) => i < v.n ? `<span class="${i ? '' : 'fix'}">${c}</span>` : '<span></span>').join('')}</div><div class="tiles">${v.order.map(i => `<button class="tile letter ${v.used.includes(i) ? 'used' : ''}" data-a="letter" data-v="${i}">${it.en[i]}</button>`).join('')}</div>${v.hint ? `<div class="hint"><h3>힌트</h3><p>다음 글자: <b>${it.en[v.n]}</b></p></div>` : ''}<div class="row end act">${padBtn()}${v.hint ? '' : '<button class="sub" data-a="hint">다음 글자 힌트 보기</button>'}</div>`;
     if (s === 3) h = `<p>묶음을 순서대로 누르세요.</p><p class="ask">${T(it.ko)}</p><div class="line">${range(v.n).map(i => `<span class="tile">${T(it.ch[i].en)}</span>`).join('') || '첫 묶음부터 누르세요.'}</div><div class="tiles">${v.order.map(i => `<button class="tile ${i < v.n ? 'used' : ''}" data-a="chunk" data-v="${i}">${T(it.ch[i].en)}</button>`).join('')}</div>
 <div class="hint"><h3>힌트</h3><p>${T(tip)}</p>${v.hint ? `<p>다음 묶음의 뜻은 <b>${T(it.ch[v.n].ko)}</b></p>` : ''}</div>${v.hint ? '' : '<div class="row end act"><button class="sub" data-a="hint">다음 묶음 힌트 보기</button></div>'}`;
     if (v.msg) h += `<p class="fb no" role="status">${v.msg}</p>`;
@@ -202,7 +203,58 @@ function item(v) { const s = v.g % 4, P = pool(v.g), it = P[v.items[v.i]]; Objec
 const rvw = () => me.rx || me.rv;
 function enter(p) { me = p; me.rx = null; tab.set(p.id); save(); if (p.run) go('quiz', {u:p.run.g >> 2}); else go('map'); }
 
+/* ── 단어 스크램블을 키보드로 치기 ──
+   키보드가 달린 기기에서는 그냥 치면 됩니다. 휴대폰과 태블릿에서는 ‘자판으로 쓰기’를 누르면 화면 자판이 열립니다.
+   화면 자판이 닫히지 않도록, 화면을 새로 그려도 지워지지 않는 보이지 않는 입력 칸(pad)을 #app 밖에 둡니다. */
+const pad = document.createElement('input');
+Object.assign(pad, {id:'pad', type:'text', autocomplete:'off', spellcheck:false, tabIndex:-1, lang:'en'});
+for (const [k, v] of Object.entries({autocapitalize:'off', autocorrect:'off', enterkeyhint:'done', 'aria-label':'영어 낱말 쓰기'})) pad.setAttribute(k, v);
+document.body.append(pad);
+let padOn = false;
+const TOUCH = matchMedia('(any-pointer: coarse)').matches;
+const padBtn = () => TOUCH ? `<button class="sub" data-a="pad">${padOn ? '자판 닫기' : '자판으로 쓰기'}</button>` : '';
+/* 지금 낱말을 칠 수 있는 화면이면 낱말(W), 놓은 알파벳(used)을 돌려줍니다. */
+function spelling() {
+  if (!me) return null;
+  if (view.s === 'quiz' && me.run && me.run.g % 4 === 1 && !me.run.done) { const q = me.run.qs[me.run.i]; return {quiz:true, W:pool(me.run.g)[q.k].en, used:q.picks, q}; }
+  if (view.s === 'review') { const v = rvw(); if (v && v.g % 4 === 1 && v.step === 'try') return {quiz:false, W:pool(v.g)[v.items[v.i]].en, used:v.used}; }
+  return null;
+}
+const typed = () => { const c = spelling(); return c ? (c.quiz ? c.used.map(i => c.W[i]).join('') : c.W.slice(0, c.used.length)) : ''; };
+function typeLetter(ch) {
+  const c = spelling(); if (!c) return;
+  const i = range(c.W.length).find(i => !c.used.includes(i) && c.W[i].toLowerCase() === ch.toLowerCase());
+  if (i === undefined) { if (c.used.length < c.W.length) toast(`남은 알파벳에 ${ch.toLowerCase()} 글자가 없어요.`); return; }
+  ACT[c.quiz ? 'tile' : 'letter'](i);
+}
+function eraseLetter() { const c = spelling(); if (c?.quiz && c.used.length) ACT.unpick(c.used.length - 1); }
+function syncPad() {
+  const on = padOn && !!spelling(); document.body.classList.toggle('typing', on); pad.hidden = !on;
+  if (!on) { if (document.activeElement === pad) pad.blur(); pad.value = ''; return; }
+  const t = typed(); if (pad.value !== t) pad.value = t;
+  if (document.activeElement !== pad) { pad.focus({preventScroll:true}); app.querySelector('.ask').scrollIntoView({block:'start'}); }
+}
+pad.addEventListener('input', () => {
+  const t = pad.value, now = typed(), c = spelling(); if (!c) return;
+  if (/[ㄱ-ㆎ가-힣]/.test(t)) toast('자판을 영어로 바꾸세요.');
+  const w = t.replace(/[^a-z]/gi, '');
+  if (w.toLowerCase().startsWith(now.toLowerCase())) for (const ch of w.slice(now.length)) typeLetter(ch);
+  else if (c.quiz) { let n = 0; while (n < w.length && n < now.length && w[n].toLowerCase() === now[n].toLowerCase()) n++; while ((spelling()?.used.length ?? 0) > n) eraseLetter(); for (const ch of w.slice(n)) typeLetter(ch); }
+  const x = typed(); if (pad.value !== x) pad.value = x;
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; }   // 길게 눌러도 결과 화면을 건너뛰지 않게 합니다.
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const c = spelling(); if (!c) return;
+  if (e.key === 'Enter') { if (e.target.tagName === 'BUTTON' || !c.quiz) return; e.preventDefault(); if (c.used.length === c.W.length) ACT.check(); else toast('알파벳을 모두 놓으세요.'); return; }
+  if (e.target === pad) return;   // 화면 자판은 input 이벤트에서 처리합니다.
+  if (e.key === 'Backspace') { e.preventDefault(); eraseLetter(); return; }
+  if (e.repeat) return;
+  /* 한글 자판 상태여도 글쇠 자리로 영어 알파벳을 알아냅니다. */
+  const ch = /^[a-z]$/i.test(e.key) ? e.key : /^Key[A-Z]$/.test(e.code) ? e.code[3] : ''; if (ch) { e.preventDefault(); typeLetter(ch); }
+});
+
 const ACT = {
+  pad() { padOn = !padOn; draw(); },
   start() { if (me === teacher) { me.run = null; me.rx = null; try { history.replaceState(null, '', location.pathname); } catch {} } me = null; tab.set(null); go('start'); }, open(v) { go('start', {m:v}); }, students() { go('students'); }, map() { go('map'); }, unit() { me.rx = null; go('unit', {u:view.u ?? 0}); }, study() { go('study', {u:view.u}); }, cert() { go('cert'); },
   del(v) { if (me !== teacher) return; if (view.del === v) { db.people = db.people.filter(p => p.id !== v); store(); go('students'); } else go('students', {del:v}); },
   isle(v) { v = +v; if (!UNITS[v].ready) toast(`${v + 1}단원은 아직 준비 중이에요.`); else if (v * 4 <= me.pos) go('unit', {u:v}); else toast(`${v}단원을 먼저 통과하세요.`); },
@@ -235,7 +287,7 @@ const FORM = {
     else { if (got.pos > p.pos) Object.assign(p, {pos:got.pos, att:1, miss:null, rv:null, run:null}); for (const g in got.stars) p.stars[g] = Math.max(p.stars[g] || 0, got.stars[g]); }
     enter(p); }
 };
-app.addEventListener('click', e => { const s = e.target.closest('[data-say]'); if (s) return say(s.dataset.say); const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a](b.dataset.v); });
+app.addEventListener('click', e => { const s = e.target.closest('[data-say]'); if (s) return say(s.dataset.say); const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (/^(tile|unpick|letter)$/.test(b.dataset.a)) padOn = false; ACT[b.dataset.a](b.dataset.v); } });
 app.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.f](e.target); });
 /* 닉네임 길이 제한: 한글을 조합하는 동안에는 건드리지 않고, 글자가 완성되면 넘친 부분을 지웁니다. */
 const fit = e => { if (e.target.id !== 'nw' || e.isComposing) return; let t = e.target.value; while (bytes(t) > NAME) t = [...t].slice(0, -1).join(''); if (t !== e.target.value) { e.target.value = t; toast('닉네임은 한글 4글자, 영문이나 숫자 8글자까지 쓸 수 있어요.'); } };

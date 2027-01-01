@@ -154,3 +154,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .parts{font-size:26px;font-weight:700;letter-spacing:1px}
 /* 가장 좁은 휴대폰에서도 긴 낱말이 끊기거나 두 줄이 되지 않게 합니다. */
 @media(max-width:600px){.uhead{grid-template-columns:minmax(0,1fr) 90px;gap:10px}.uhead h1{font-size:clamp(23px,7.4vw,32px)}.cells{flex-wrap:nowrap}.cells span,.cells button{flex:0 1 32px;font-size:clamp(19px,6vw,23px)}}
+/* 화면 자판용 보이지 않는 입력 칸 */
+#pad{position:fixed;left:0;top:30%;width:1px;height:20px;padding:0;border:0;font-size:16px;opacity:0;pointer-events:none}
+.typing .ask{scroll-margin-top:10px}
+.typing .wrap{padding-bottom:50vh}
+.typing .toast{top:40%;bottom:auto;pointer-events:none}
